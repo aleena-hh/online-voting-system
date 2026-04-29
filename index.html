@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Voting System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .voting-container {
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #ffffff;
+            margin-bottom: 30px;
+            font-size: 3em;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+            font-weight: bold;
+            letter-spacing: 3px;
+        }
+
+        .election-title {
+            color: #cccccc;
+            margin-bottom: 40px;
+            font-size: 1.2em;
+            font-weight: 300;
+        }
+
+        .candidates {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .candidate {
+            flex: 1;
+            min-width: 150px;
+            background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+            border-radius: 15px;
+            padding: 30px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #444;
+            position: relative;
+            overflow: hidden;
+            color: #ffffff;
+        }
+
+        .candidate:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(255, 255, 255, 0.1);
+            border-color: #666;
+        }
+
+        .candidate.voted {
+            border-color: #00ff88;
+            background: linear-gradient(145deg, #00ff88, #00cc6a);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+            transform: scale(1.05);
+        }
+
+        .candidate.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            border-color: #555;
+        }
+
+        .candidate-name {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .candidate-party {
+            color: #aaaaaa;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        .candidate.voted .candidate-party {
+            color: rgba(0, 0, 0, 0.8);
+        }
+
+        .vote-btn {
+            background: linear-gradient(45deg, #ff4757, #ff6b7a);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .vote-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 71, 87, 0.6);
+        }
+
+        .vote-btn:disabled {
+            background: #444;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .results-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #333;
+        }
+
+        .results-btn {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            font-weight: bold;
+            text-shadow: none;
+        }
+
+        .results-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.6);
+        }
+
+        .result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .result-content {
+            background: #1a1a1a;
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            transform: scale(0.8);
+            animation: modalSlideIn 0.3s ease forwards;
+            border: 1px solid #333;
+        }
+
+        @keyframes modalSlideIn {
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .close-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-size: 1em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #2a2a2a;
+            border-radius: 10px;
+            border-left: 4px solid #00ff88;
+        }
+
+        .total-votes {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #00ff88;
+            margin-top: 20px;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .has-voted {
+            color: #00ff88;
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-top: 20px;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        @media (max-width: 600px) {
+            .candidates {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            h1 {
+                font-size: 2.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="voting-container">
+        <h1>Election!</h1>
+        <div class="election-title">Choose Your Candidate</div>
+        
+        <div class="candidates">
+            <div class="candidate" id="candidateA" onclick="vote('A')">
+                <div class="candidate-name">Candidate A</div>
+                <div class="candidate-party">Democratic Party</div>
+            </div>
+            <div class="candidate" id="candidateB" onclick="vote('B')">
+                <div class="candidate-name">Candidate B</div>
+                <div class="candidate-party">Republican Party</div>
+            </div>
+        </div>
+
+        <button class="vote-btn" id="resetBtn" onclick="resetVotes()" style="display: none;">
+            🔄 Reset Votes
+        </button>
+
+        <div style="margin-top: 30px;">
+            <button class="results-btn" onclick="showResults()">
+                📊 View Results
+            </button>
+        </div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <div class="has-voted" id="votedStatus"></div>
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div class="result-modal" id="resultModal">
+        <div class="result-content">
+            <h2 style="color: #ffffff; margin-bottom: 30px;">📈 Election Results</h2>
+            <div class="result-item">
+                <span style="color: #ffffff;">Candidate A</span>
+                <span id="resultA" style="color: #00ff88; font-weight: bold; font-size: 1.2em;">0</span>
+            </div>
+            <div class="result-item">
+                <span style="color: #ffffff;">Candidate B</span>
+                <span id="resultB" style="color: #00ff88; font-weight: bold; font-size: 1.2em;">0</span>
+            </div>
+            <div class="total-votes">
+                Total Votes: <span id="totalVotes">0</span>
+            </div>
+            <button class="close-btn" onclick="closeResults()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        let votes = {
+            A: 0,
+            B: 0
+        };
+
+        // Load votes from localStorage on page load
+        function loadVotes() {
+            const saved = localStorage.getItem('votes');
+            if (saved) {
+                votes = JSON.parse(saved);
+            }
+            updateDisplay();
+        }
+
+        // Save votes to localStorage
+        function saveVotes() {
+            localStorage.setItem('votes', JSON.stringify(votes));
+        }
+
+        // Update UI based on current votes
+        function updateDisplay() {
+            const candidateA = document.getElementById('candidateA');
+            const candidateB = document.getElementById('candidateB');
+            const resetBtn = document.getElementById('resetBtn');
+            const resultsSection = document.getElementById('resultsSection');
+            const votedStatus = document.getElementById('votedStatus');
+
+            // Check if user has voted
+            const hasVoted = votes.A > 0 || votes.B > 0;
+            
+            if (hasVoted) {
+                candidateA.classList.add('disabled');
+                candidateB.classList.add('disabled');
+                resetBtn.style.display = 'inline-block';
+                resultsSection.style.display = 'block';
+                votedStatus.textContent = '✅ Thank you for voting!';
+            } else {
+                candidateA.classList.remove('voted', 'disabled');
+                candidateB.classList.remove('voted', 'disabled');
+                resetBtn.style.display = 'none';
+                resultsSection.style.display = 'none';
+            }
+
+            // Highlight voted candidate
+            if (votes.A > 0) {
+                candidateA.classList.add('voted');
+            } else {
+                candidateA.classList.remove('voted');
+            }
+            if (votes.B > 0) {
+                candidateB.classList.add('voted');
+            } else {
+                candidateB.classList.remove('voted');
+            }
+        }
+
+        // Vote function
+        function vote(candidate) {
+            if (votes.A === 0 && votes.B === 0) { // Only allow one vote per session
+                votes[candidate]++;
+                saveVotes();
+                updateDisplay();
+                
+                // Vote confirmation animation
+                const votedCandidate = document.getElementById('candidate' + candidate);
+                votedCandidate.style.animation = 'none';
+                setTimeout(() => {
+                    votedCandidate.style.animation = 'pulse 0.5s ease';
+                }, 10);
+            } else {
+                alert('You have already voted! Check results or reset to vote again.');
+            }
+        }
+
+        // Show results modal
+        function showResults() {
+            document.getElementById('resultA').textContent = votes.A;
+            document.getElementById('resultB').textContent = votes.B;
+            document.getElementById('totalVotes').textContent = votes.A + votes.B;
+            document.getElementById('resultModal').style.display = 'flex';
+        }
+
+        // Close results modal
+        function closeResults() {
+            document.getElementById('resultModal').style.display = 'none';
+        }
+
+        // Reset all votes
+        function resetVotes() {
+            if (confirm('Are you sure you want to reset all votes?')) {
+                votes = { A: 0, B: 0 };
+                localStorage.removeItem('votes');
+                updateDisplay();
+            }
+        }
+
+        // Add pulse animation for voted candidate
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.05); }
+                100% { transform: scale(1); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize on page load
+        window.onload = function() {
+            loadVotes();
+        };
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('resultModal');
+            if (event.target === modal) {
+                closeResults();
+            }
+        }
+    </script>
+</body>
+</html>
